@@ -29,9 +29,15 @@ ssh joszko@IP_PI
 hostname -I        # pierwszy adres na liście to IP_PI
 ```
 
-### 3. Zainstaluj Dockera (na Pi, jednorazowo)
+### 3. Sprawdź, co już działa na Pi, i zainstaluj Dockera
+Na Pi działają też inne projekty. Najpierw sprawdź:
 ```bash
-sudo apt update && sudo apt full-upgrade -y
+docker --version          # jeśli Docker już jest, pomiń instalację poniżej
+ss -tlnp | grep ':8000 '  # pusto = port 8000 wolny
+free -h                   # ile RAM-u jest wolne (Food Hall potrzebuje ok. 1-1,5 GB)
+```
+Instalacja Dockera, tylko jeśli go nie ma:
+```bash
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER
 exit
@@ -64,6 +70,7 @@ Skrypt sam ustawia adres Pi w `.env`, stawia bazę i wgrywa restauracje i dania.
 ### Później
 - Nowa wersja z GitHuba: `cd ~/foodhall && git pull && docker compose restart app`
 - Zmienił się adres IP Pi: uruchom ponownie `bash loadtest/pi-setup.sh`.
+- Koniec testów na dziś: `cd ~/foodhall && docker compose stop` zwalnia procesor i RAM (dane zostają).
 - Pi się zrestartowało: kontenery same nie wstają. Uruchom `cd ~/foodhall && docker compose up -d`.
 
 ---
@@ -102,14 +109,18 @@ bash loadtest/pi-monitor.sh loadtest/wyniki/ramp-v1.csv
 docker run --rm -v "${PWD}/loadtest:/scripts" -p 5665:5665 `
   -e BASE_URL=http://IP_PI:8000 -e TEST=ramp `
   -e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_EXPORT=/scripts/wyniki/ramp-v1.html `
-  grafana/k6 run --summary-export /scripts/wyniki/ramp-v1.json /scripts/foodhall.js
+  grafana/k6 run --summary-export /scripts/wyniki/ramp-v1.json `
+  --out csv=/scripts/wyniki/ramp-v1-k6.csv.gz /scripts/foodhall.js
 ```
 W trakcie testu wykresy na żywo są pod `http://localhost:5665`.
-Po teście w `loadtest/wyniki/` są raport z wykresami (`.html`) i liczby (`.json`).
+Po teście w `loadtest/wyniki/` są: raport k6 z wykresami (`.html`), podsumowanie (`.json`)
+i wszystkie pomiary sekunda po sekundzie (`-k6.csv.gz`, z nich powstaje raport).
 
 **3. Po teście:**
 - Na Pi zatrzymaj monitor (`Ctrl+C`) i skopiuj CSV na PC (PowerShell):
   `scp joszko@IP_PI:~/foodhall/loadtest/wyniki/ramp-v1.csv loadtest/wyniki/`
+- Policz tabelę wyników (na PC): `python loadtest/analiza.py loadtest/wyniki/ramp-v1`
+  Pokazuje dla każdej liczby klientów: żądania na sekundę, czasy p50/p95/p99, błędy, zamówienia, CPU i temperaturę Pi.
 - Sprawdź, czy żadne zamówienie nie zginęło. Liczba z bazy ma się zgadzać z sumą `orders_ok` z kolejnych testów:
   ```bash
   docker compose exec db mysql -ufoodhall -pfoodhall foodhall -e "select count(*) from orders where email like 'k6-%' and status_id > 0"
@@ -121,6 +132,9 @@ docker compose exec app sh -c 'rm -f storage/framework/sessions/*'
 docker compose restart app
 vcgencmd measure_temp
 ```
+
+### Zapisz warunki testu (do raportu)
+Pi na kablu czy Wi-Fi, chłodzenie (wentylator/obudowa), czy inne projekty na Pi działały, temperatura przed startem.
 
 ### Kolejność testów
 1. `smoke`: wszystkie ✓? Jeśli nie, szukamy błędu, zanim pójdziemy dalej.
