@@ -8,7 +8,7 @@ auth.json
 
 # Ignore all vendor files included by composer and the lock file
 /vendor
-composer.lock
+# composer.lock jest w repo, żeby na Raspberry Pi zainstalowały się te same wersje pakietów
 node_modules
 
 /public/vendor

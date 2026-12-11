@@ -43,6 +43,10 @@ class FoodHallSeeder extends Seeder
         Settings::set([
             'site_name' => 'Food Hall',
             'sender_name' => 'Food Hall',
+            // Bez tych adresów wysyłka potwierdzenia zamówienia kończy się błędem 500
+            // (maile i tak trafiają tylko do logu, MAIL_MAILER=log).
+            'site_email' => 'kontakt@foodhall.example',
+            'sender_email' => 'kontakt@foodhall.example',
             'timezone' => 'Europe/Warsaw',
             'distance_unit' => 'km',
         ]);
