@@ -16,3 +16,6 @@ node_modules
 
 /storage/clockwork
 /_ide_helper.php
+
+# Pełne raporty Lighthouse są duże; w repozytorium zostaje podsumowanie loadtest/wyniki/lighthouse-<wersja>.json
+/loadtest/wyniki/lighthouse/

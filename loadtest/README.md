@@ -10,7 +10,7 @@ Pi zajmuje się tylko obsługą klientów, więc generator nie zabiera mu mocy.
 | `pi-monitor.sh` | zapis CPU, RAM-u i temperatury Pi do pliku CSV w trakcie testu |
 | `wyniki/` | tu trafiają raporty z testów |
 
-Wersja na Pi jest **taka sama jak na PC** (serwer `php artisan serve`, tryb debug, sesje w plikach).
+Od wersji v3 aplikacja działa za nginx z PHP-FPM (`compose.yaml`: usługi `web`, `app`, `db`).
 To punkt odniesienia. Usprawnienia (nginx, Redis itd.) robimy później i porównujemy z tym wynikiem.
 
 ---
@@ -68,10 +68,13 @@ Skrypt sam ustawia adres Pi w `.env`, stawia bazę i wgrywa restauracje i dania.
 - Panel: `http://IP_PI:8000/admin`, login `admin@example.com`, hasło `123456`.
 
 ### Później
-- Nowa wersja z GitHuba: `cd ~/foodhall && git pull && docker compose restart app`
+- Nowa wersja z GitHuba: `cd ~/foodhall && git pull && bash loadtest/pi-setup.sh`
+  (tryb produkcyjny: cache konfiguracji i tras trzeba odświeżyć, a OPcache nie widzi zmian w plikach bez restartu `app`).
+- Zmiana w `.env`: `docker compose run --rm app php artisan optimize && docker compose restart app`.
+- Liczba procesów PHP: `FPM_MAX_CHILDREN=8` w `.env`, potem `docker compose up -d app && docker compose restart web` (wartość domyślna to 8).
 - Zmienił się adres IP Pi: uruchom ponownie `bash loadtest/pi-setup.sh`.
 - Koniec testów na dziś: `cd ~/foodhall && docker compose stop` zwalnia procesor i RAM (dane zostają).
-- Pi się zrestartowało: kontenery same nie wstają. Uruchom `cd ~/foodhall && docker compose up -d`.
+- Pi się zrestartowało: kontenery same nie wstają. Uruchom `cd ~/foodhall && docker compose up -d`. Od v2 sprawdź też `iw wlan0 get power_save` (musi być `off`).
 
 ---
 
@@ -128,13 +131,15 @@ i wszystkie pomiary sekunda po sekundzie (`-k6.csv.gz`, z nich powstaje raport).
 
 **4. Przed następnym testem** usuń sesje testowe, zrestartuj aplikację i poczekaj, aż Pi ostygnie (poniżej ok. 50°C):
 ```bash
-docker compose exec app sh -c 'rm -f storage/framework/sessions/*'
-docker compose restart app
+docker compose exec redis redis-cli -n 0 flushdb   # sesje testowe (od v6 sesje są w Redisie, baza 0)
+docker compose restart app web   # web: nginx łączy się z kontenerem app tylko przy starcie
 vcgencmd measure_temp
 ```
 
 ### Zapisz warunki testu (do raportu)
 Pi na kablu czy Wi-Fi, chłodzenie (wentylator/obudowa), czy inne projekty na Pi działały, temperatura przed startem.
+
+Od wersji v2 na Pi jest wyłączone oszczędzanie energii Wi-Fi (`bash loadtest/pi-wifi.sh`). Sprawdzenie: `iw wlan0 get power_save` → `off` (przed każdym testem i po każdym restarcie Pi).
 
 ### Kolejność testów
 1. `smoke`: wszystkie ✓? Jeśli nie, szukamy błędu, zanim pójdziemy dalej.

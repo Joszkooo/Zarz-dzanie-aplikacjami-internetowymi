@@ -17,23 +17,27 @@
     @endif
 >
     @unless($showThumb)
+    {{-- Przycisk z samą ikoną: nazwa dla czytników ekranu w aria-label --}}
     <button
         type="button"
         class="btn btn-outline-secondary rounded py-1 px-2 float-end"
+        aria-label="{{ ($menuItemData->mealtimeIsAvailable() ? 'Dodaj do koszyka: ' : 'Niedostępne teraz: ').$menuItemData->name }}"
     >
         <i @class([
             'fa fa-plus' => $menuItemData->mealtimeIsAvailable(),
             'far fa-clock' => !$menuItemData->mealtimeIsAvailable()
         ])
+           aria-hidden="true"
            wire:loading.class="fa-spinner fa-spin"
         ></i>
     </button>
     @endunless
     <div class="d-flex flex-row">
         <div class="menu-content flex-grow-1 me-3">
-            <h6 class="menu-name fw-bold mb-1">{{ $menuItemData->name }}</h6>
+            {{-- h4 pod h3 restauracji (kolejność nagłówków), wygląd jak dotąd dzięki klasie h6 --}}
+            <h4 class="menu-name h6 fw-bold mb-1">{{ $menuItemData->name }}</h4>
             @if ($itemRestaurant = \App\FoodHall::restaurantOf($menuItemData->model))
-                <p class="text-primary small mb-1"><i class="fa fa-store me-1"></i>{{ $itemRestaurant->name }}</p>
+                <p class="text-primary small mb-1"><i class="fa fa-store me-1" aria-hidden="true"></i>{{ $itemRestaurant->name }}</p>
             @endif
             <p class="menu-desc text-muted mb-2">
                 {!! $menuItemData->description !!}
@@ -70,7 +74,7 @@
             @endif
             @if (!$menuItemData->mealtimeIsAvailable())
                 <div class="breadcrumb-item">
-                    <i class="far fa-clock text-danger"></i>
+                    <i class="far fa-clock text-danger" aria-hidden="true"></i>
                     <small class="text-danger">@lang('igniter.cart::default.mealtimes.text_available') {{ $menuItemData->mealtimeTitles() }}</small>
                 </div>
             @endif

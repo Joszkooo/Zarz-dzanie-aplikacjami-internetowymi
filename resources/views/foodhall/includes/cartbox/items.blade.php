@@ -3,7 +3,7 @@
     wire:loading.class="opacity-75"
 >
     <ul class="list-unstyled user-select-none mb-0">
-        @foreach (collect($cart->content()->all())->reverse()->groupBy(fn($item) => \App\FoodHall::restaurantOf($item->model)?->name ?? '') as $restaurantName => $cartItems)
+        @foreach (\App\FoodHall::groupCartByRestaurant(collect($cart->content()->all())->reverse()) as $restaurantName => $cartItems)
             @if ($restaurantName)
                 <li class="fw-bold text-primary border-bottom pb-1 mb-2" wire:key="cart-restaurant-{{ str_slug($restaurantName) }}">
                     <i class="fa fa-store me-1"></i>{{ $restaurantName }}

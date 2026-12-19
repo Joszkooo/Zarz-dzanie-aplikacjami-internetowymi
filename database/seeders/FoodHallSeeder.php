@@ -147,12 +147,17 @@ class FoodHallSeeder extends Seeder
             DB::table('mealtimes')->where('mealtime_name', $english)->update(['mealtime_name' => $polish]);
         }
 
-        if ($theme = Theme::getDefault()) {
+        // getDefault() zwraca null, gdy wiersz motywu jest wyłączony (świeża instalacja: motyw działa z config 'defaultTheme'),
+        // a dane motywu czyta się po kodzie niezależnie od statusu (Theme::forTheme), więc szukamy też po kodzie
+        if ($theme = Theme::getDefault() ?? Theme::firstWhere('code', config('igniter-system.defaultTheme', 'igniter-orange'))) {
             $theme->data = array_merge($theme->data ?: [], [
                 'gdpr_cookie_message' => 'Ta strona używa plików cookie, żeby działał koszyk i logowanie.',
                 'gdpr_more_info_text' => 'Więcej informacji',
                 'gdpr_more_info_link' => (string)DB::table('pages')->where('permalink_slug', 'policy')->value('page_id'),
                 'gdpr_accept_text' => 'OK',
+                // Ustawienie motywu (spójne z panelem); faktyczną listę czcionek bierze config/google-fonts.php, bo motyw stosuje font-url za późno
+                'font-download' => true,
+                'font-url' => 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap',
             ]);
             $theme->save();
         }

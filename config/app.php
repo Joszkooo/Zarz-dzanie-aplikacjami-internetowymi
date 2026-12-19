@@ -44,6 +44,11 @@ return [
     'debug' => (bool)env('APP_DEBUG', false),
 
     /*
+    | Nagłówek Server-Timing z czasem PHP i liczbą zapytań SQL (App\Http\Middleware\ServerTiming).
+    */
+    'perf_timing' => (bool)env('PERF_TIMING', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
